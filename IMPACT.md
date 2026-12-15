@@ -4,7 +4,7 @@ np-lab (on PyPI as `np-hard-lab`) is new and small. This page records what it ha
 
 ## What it is
 
-A Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. It does not claim to solve P vs NP; the README says so in its first paragraph.
+A Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so in its first paragraph.
 
 ## Who it is for
 
@@ -14,16 +14,16 @@ People learning and teaching algorithmic problem solving: students meeting NP-ha
 
 | Fact | Value | Where it comes from |
 | --- | --- | --- |
-| PyPI release | `np-hard-lab` 0.6.0, published 3 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
+| PyPI release | `np-hard-lab` 0.7.0, published 15 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
 | Downloads, last month | 72 | https://pypistats.org/packages/np-hard-lab |
 | Downloads, last week | 15 | https://pypistats.org/packages/np-hard-lab |
 | Licence | MIT | `LICENSE`, PyPI metadata |
-| Test suite | 768 tests, 99% line coverage (1307 statements, 18 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
+| Test suite | 830 tests, 99% line coverage (1501 statements, 20 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
 | CI | every push and pull request, on Python 3.10, 3.11, 3.12 and 3.13: lint, type check, tests, backtest, benchmarks, package build | `.github/workflows/ci.yml` |
-| Commits | 139 at the time of writing, all from one author | https://api.github.com/repos/simomistralii/np-lab/contributors |
-| Stars, forks, downstream dependents | 0, 0, none found | GitHub API; GitHub code search for `np-hard-lab` |
+| Commits | 151 at the time of writing | `git rev-list --count HEAD` on `main` |
+| Stars, forks, downstream dependents | 0, 1, none found | GitHub API; GitHub code search for `np-hard-lab` |
 
-That last row is the honest part. The project is twelve days old: nobody depends on it, no one else has contributed, and it has no stars. PyPI download counts include mirrors, CI jobs and automated installs, so 72 in a month is not 72 people, and 15 in a week is a handful.
+That last row is the honest part. The project is twelve days old: nobody depends on it and it has no stars. One outside pull request has been merged (#6, DIMACS header validation, by @jwalith4418-Mj, 15 December 2026), which is a first outside contribution but not yet outside review of the core solvers. PyPI download counts include mirrors, CI jobs and automated installs, so 72 in a month is not 72 people, and 15 in a week is a handful.
 
 ## What the benchmarks show
 
@@ -36,4 +36,4 @@ Everything below comes from scripts in `benchmarks/` and can be reproduced on yo
 
 ## What is missing
 
-Not a roadmap, just the gaps a reader would find anyway: no external contributors, no dependent projects, no external code review, and no published comparison against compiled solvers such as MiniSat or CaDiCaL. A first outside contribution and a first project that uses the package are the milestones that would move this page.
+Not a roadmap, just the gaps a reader would find anyway: no dependent projects, no external review of the solvers themselves, and no published comparison against compiled solvers such as MiniSat or CaDiCaL. A first project that uses the package is the milestone that would move this page; the first outside contribution landed on 15 December 2026.
