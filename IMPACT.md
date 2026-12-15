@@ -20,7 +20,7 @@ People learning and teaching algorithmic problem solving: students meeting NP-ha
 | Licence | MIT | `LICENSE`, PyPI metadata |
 | Test suite | 768 tests, 99% line coverage (1307 statements, 18 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
 | CI | every push and pull request, on Python 3.10, 3.11, 3.12 and 3.13: lint, type check, tests, backtest, benchmarks, package build | `.github/workflows/ci.yml` |
-| Commits | 139, all from one author | https://api.github.com/repos/simomistralii/np-lab/contributors |
+| Commits | 139 at the time of writing, all from one author | https://api.github.com/repos/simomistralii/np-lab/contributors |
 | Stars, forks, downstream dependents | 0, 0, none found | GitHub API; GitHub code search for `np-hard-lab` |
 
 That last row is the honest part. The project is twelve days old: nobody depends on it, no one else has contributed, and it has no stars. PyPI download counts include mirrors, CI jobs and automated installs, so 72 in a month is not 72 people, and 15 in a week is a handful.
