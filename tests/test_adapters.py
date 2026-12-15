@@ -74,7 +74,7 @@ def test_pysat_plugs_into_the_harness():
     clauses = [[1, 2], [-1]]
     rows = run_sat("tiny", clauses, 2, [PySATSolver("cadical153")])
     assert rows[0].solver == "pysat:cadical153"
-    assert rows[0].answer == "SAT" and rows[0].proven
+    assert rows[0].answer == "SAT" and rows[0].evidence == "witness verified"
 
 
 # --- OR-tools ----------------------------------------------------------------
@@ -110,7 +110,7 @@ def test_ortools_plugs_into_the_harness():
     matrix = random_euclidean(8, seed=5)
     rows = run_tsp("euclidean", matrix, [ORToolsTSPSolver(time_limit=5.0)])
     assert rows[0].solver == "ortools:cpsat"
-    assert rows[0].proven
+    assert rows[0].evidence == "solver verdict"
 
 
 def test_ortools_with_no_time_keeps_the_answer_honest():
