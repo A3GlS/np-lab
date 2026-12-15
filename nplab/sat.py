@@ -224,22 +224,43 @@ def random_ksat(n: int, m: int, k: int = 3, seed: int = 0) -> Clauses:
 
 
 def parse_dimacs(text: str) -> Clauses:
-    """Parse DIMACS CNF text into a list of clauses."""
+    """Parse DIMACS CNF, validating counts and terminators when a header is present."""
     clauses: Clauses = []
     cur: list[int] = []
-    for line in text.splitlines():
+    header_line = 0
+    variables = expected = last_literal = 0
+    for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
-        if not line or line[0] in "cp%":
+        if not line or line[0] in "c%":
             continue
-        for tok in line.split():
-            x = int(tok)
+        tokens = line.split()
+        if tokens[0] == "p":
+            if header_line or clauses or cur:
+                raise ValueError(f"line {number}: unexpected DIMACS header")
+            if len(tokens) != 4 or tokens[1] != "cnf" or not all(t.isdecimal() for t in tokens[2:]):
+                raise ValueError(f"line {number}: expected p cnf <variables> <clauses>")
+            variables, expected = map(int, tokens[2:])
+            header_line = number
+            continue
+        for tok in tokens:
+            try:
+                x = int(tok)
+            except ValueError:
+                raise ValueError(f"line {number}: invalid literal {tok!r}") from None
+            if header_line and abs(x) > variables:
+                raise ValueError(f"line {number}: literal {x} exceeds {variables} variables")
             if x == 0:
                 clauses.append(cur)
                 cur = []
             else:
+                last_literal = number
                 cur.append(x)
     if cur:
+        if header_line:
+            raise ValueError(f"line {last_literal}: clause missing terminating 0")
         clauses.append(cur)
+    if header_line and len(clauses) != expected:
+        raise ValueError(f"line {header_line}: declared {expected} clauses, found {len(clauses)}")
     return clauses
 
 
