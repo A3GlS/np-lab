@@ -6,6 +6,8 @@ A small, tested Python lab for **NP-hard problems** (SAT, TSP, subset sum, knaps
 
 > **np-lab does not solve P vs NP.** It is an open problem (Clay Millennium Prize, 1 million USD). This repo shows *why* it is hard, with code you can run.
 
+New and small: [IMPACT.md](IMPACT.md) records what the project has measured so far, including what it has not achieved.
+
 Install: `pip install np-hard-lab` (the import name is `nplab`; the name `np-lab` is blocked on PyPI because it is too similar to an existing project).
 
 ## P vs NP in one minute
@@ -172,10 +174,6 @@ Log-scale runtime vs size (each solver stops once a run takes over 2 seconds).
 
 What the charts show: exact brute force hits a wall at roughly 20 variables, 10 cities or 30 numbers. DPLL, Held-Karp and meet-in-the-middle push that wall out, but they are still exponential, so they hit a wall too. The nearest neighbor heuristic scales easily but gives up optimality. Timings depend on your machine.
 
-## License
-
-MIT
-
 ## Development
 
 ```bash
@@ -185,3 +183,11 @@ python -m build && twine check dist/*   # packaging check; published on PyPI as 
 ```
 
 CI runs lint, types, tests with coverage (the summary appears on each run's page), the benchmarks and a package build on Python 3.10 to 3.13.
+
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks CI runs, how to report a bug and how to propose a change; [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) applies to every space this project uses. Open issues labelled `good first issue` are scoped for a first contribution.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
