@@ -31,9 +31,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     if a.cmd == "sat":
-        with open(a.file) as f:
-            clauses = parse_dimacs(f.read())
-        res = walksat(clauses) if a.local_search else dpll(clauses)
+        try:
+            with open(a.file) as f:
+                clauses = parse_dimacs(f.read())
+            res = walksat(clauses) if a.local_search else dpll(clauses)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         if res is None:
             print("UNSAT" if not a.local_search else "UNKNOWN (local search found nothing)")
             return 1 if not a.local_search else 2

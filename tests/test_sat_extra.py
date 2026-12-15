@@ -90,3 +90,34 @@ def test_pigeonhole_3_into_2_is_unsat():
             f.append([-v(a, j), -v(b, j)])
     assert dpll(f) is None and brute_force_sat(f) is None
     assert count_models(f) == 0
+
+
+def test_dimacs_optional_header():
+    assert parse_dimacs("p cnf 5 2\n1 -2 0 3 0") == [[1, -2], [3]]
+    assert parse_dimacs("1 -2 0 3") == [[1, -2], [3]]
+
+
+@pytest.mark.parametrize("text, line", [
+    ("p cnf 2 2\n1 0", 1),
+    ("p cnf 2 1\n-3 0", 2),
+    ("p cnf 2 1\n1\n2", 3),
+    ("c comment\np cnf 2 1\nx 0", 3),
+    ("p cnf -1 0", 1),
+    ("p cnf 2 x", 1),
+    ("p cnf 1 0\np cnf 1 0", 2),
+])
+def test_dimacs_reports_line(text, line):
+    with pytest.raises(ValueError, match=f"line {line}"):
+        parse_dimacs(text)
+
+
+def test_sat_cli_malformed(tmp_path, capsys):
+    from nplab.__main__ import main
+
+    source = tmp_path / "invalid.cnf"
+    source.write_text("p cnf 1 1\n2 0")
+    assert main(["sat", str(source)]) == 2
+    output = capsys.readouterr()
+    assert not output.out
+    assert output.err.startswith("error: line 2")
+    assert len(output.err.splitlines()) == 1
