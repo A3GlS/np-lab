@@ -6,34 +6,48 @@ np-lab (on PyPI as `np-hard-lab`) is new and small. This page records what it ha
 
 A Python library and command-line tool for ten classic NP-hard problems: SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set, graph coloring, Hamiltonian cycle and set cover. Each problem ships several algorithms, exact where an exact one is known and heuristic where none is, plus reductions between problems and scripts that time the algorithms against each other. Every one of the ten is reachable from the command line (`python -m nplab`). It does not claim to solve P vs NP; the README says so in its first paragraph.
 
+Instances move in and out through the formats the field uses: DIMACS CNF for SAT and TSPLIB for TSP, both read and written without loss. Optional adapters put PySAT and OR-tools CP-SAT behind the same interface as np-lab's own solvers, so a comparison can time all of them on equal terms.
+
 ## Who it is for
 
 People learning and teaching algorithmic problem solving: students meeting NP-hardness for the first time, teachers who want runnable examples for a class, and self-learners who want to watch brute force hit a wall and then see a smarter algorithm push the wall back. The PyPI classifiers name `Intended Audience :: Education` and `Topic :: Education`.
+
+A second audience is anyone who wants a comparison they can rerun: the benchmark table says whether each answer was proven or is a heuristic guess, and one command regenerates it on their own machine.
 
 ## Measured state, 15 December 2026
 
 | Fact | Value | Where it comes from |
 | --- | --- | --- |
-| PyPI release | `np-hard-lab` 0.7.0, published 15 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
-| Downloads, last month | 72 | https://pypistats.org/packages/np-hard-lab |
-| Downloads, last week | 15 | https://pypistats.org/packages/np-hard-lab |
+| PyPI release | `np-hard-lab` 0.8.0, published 15 December 2026 | https://pypi.org/pypi/np-hard-lab/json |
+| Downloads, last month | 72 | https://pypistats.org/api/packages/np-hard-lab/recent |
+| Downloads, last week | 15 | https://pypistats.org/api/packages/np-hard-lab/recent |
 | Licence | MIT | `LICENSE`, PyPI metadata |
-| Test suite | 830 tests, 99% line coverage (1501 statements, 20 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
-| CI | every push and pull request, on Python 3.10, 3.11, 3.12 and 3.13: lint, type check, tests, backtest, benchmarks, package build | `.github/workflows/ci.yml` |
-| Commits | 151 at the time of writing | `git rev-list --count HEAD` on `main` |
+| Test suite | 917 tests, 99% line coverage (1949 statements, 19 missed) | `pytest -q --cov=nplab` on Python 3.10.12 |
+| CI | every push and pull request, on Python 3.10, 3.11, 3.12 and 3.13: lint, type check, tests, backtest, benchmarks, package build; plus an adapter job on 3.12 that installs PySAT and OR-tools and runs their tests | `.github/workflows/ci.yml` |
+| Commits | 153 at the time of writing | `git rev-list --count HEAD` on `main` |
+| Published comparison | 54 rows across SAT and TSP, reproducible with `python benchmarks/bench.py` | `docs/benchmarks.md` |
 | Stars, forks, downstream dependents | 0, 1, none found | GitHub API; GitHub code search for `np-hard-lab` |
 
 That last row is the honest part. The project is twelve days old: nobody depends on it and it has no stars. One outside pull request has been merged (#6, DIMACS header validation, by @jwalith4418-Mj, 15 December 2026), which is a first outside contribution but not yet outside review of the core solvers. PyPI download counts include mirrors, CI jobs and automated installs, so 72 in a month is not 72 people, and 15 in a week is a handful.
 
 ## What the benchmarks show
 
-Everything below comes from scripts in `benchmarks/` and can be reproduced on your own machine. None of it is a claim about worst-case complexity.
+Everything below comes from scripts in `benchmarks/` and can be reproduced on your own machine. None of it is a claim about worst-case complexity. The published table, with the machine and Python version recorded, is [docs/benchmarks.md](docs/benchmarks.md); it was generated on one Linux box with one CPU and Python 3.10.12, one run per cell.
 
 - `benchmarks/verify.py` runs every solver on 100 random instances per problem and exits non-zero if two exact solvers disagree, a returned solution is invalid, a heuristic beats the true optimum, or a proven approximation bound is broken. It runs in CI on every push.
 - Brute force stops being usable at roughly 20 variables (SAT), 10 cities (TSP) and 30 numbers (subset sum) on the machine that generated the charts in `docs/`. DPLL, Held-Karp and meet-in-the-middle push that wall out by orders of magnitude and then hit their own wall, which is the point: they are still exponential.
 - On small random TSP instances, nearest neighbour averages about 6% above the optimum and 2-opt about 0.1%.
 - The learned SAT solver selector picks the cheaper strategy on 89% of held-out formulas, but beats always-DPLL by only about 1% in total steps. The learned TSP edge scorer roughly ties greedy-edge at the sizes it was trained near and is worse at n=40. Both results are reported as they came out.
 
+Against the solvers people already use, on the same instances and the same machine:
+
+- Pigeonhole PHP(8,7), 56 variables, unsatisfiable: np-lab DPLL 0.186 s, np-lab CDCL 0.613 s, MiniSat 2.2 0.024 s, Glucose 4 0.068 s. The compiled solvers are 8 to 25 times faster here, which is what you would expect from C with better data structures.
+- Random 3-SAT at 4.3 clauses per variable, 100 variables: np-lab CDCL 0.013 s and DPLL 0.107 s, against under a millisecond for MiniSat and Glucose. Every answer is proven on both sides.
+- Euclidean TSP, 30 cities: OR-tools CP-SAT proves the optimal tour of 449 in 0.917 s. np-lab's 2-opt reaches 471 (4.9% above the optimum) and nearest neighbour 534 (18.9%), neither proven.
+- Euclidean TSP, 50 cities: CP-SAT hits its 5 s limit at 542 and the table marks it *not proven*; 2-opt reaches 552. WalkSAT reports `unknown` rather than UNSAT on the unsatisfiable instances, because an incomplete search proves nothing.
+
+Read plainly: np-lab does not compete with MiniSat or OR-tools on speed, and the table does not pretend otherwise. What it adds is a comparison that says which answers are proofs, runs on instances you can regenerate, and takes every solver, including its own, through the same interface.
+
 ## What is missing
 
-Not a roadmap, just the gaps a reader would find anyway: no dependent projects, no external review of the solvers themselves, and no published comparison against compiled solvers such as MiniSat or CaDiCaL. A first project that uses the package is the milestone that would move this page; the first outside contribution landed on 15 December 2026.
+Not a roadmap, just the gaps a reader would find anyway: no dependent projects, no external review of the solvers themselves, and a comparison that covers two problem families on small seeded instances, not the SAT competition benchmark suites or large TSPLIB instances. The numbers come from one machine and one run per cell. The adapters are optional, so their tests run in CI on one Python version (3.12), since OR-tools publishes no 3.13 wheel yet. A first project that uses the package is the milestone that would move this page; the first outside contribution landed on 15 December 2026.
