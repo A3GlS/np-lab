@@ -1,0 +1,7 @@
+contact_links:
+  - name: Documentation
+    url: https://github.com/simomistralii/np-lab/tree/main/docs
+    about: Use the bug form if two exact solvers disagree or a heuristic beats the optimum.
+  - name: Contributing guide
+    url: https://github.com/simomistralii/np-lab/blob/main/CONTRIBUTING.md
+    about: Review the local checks and guidance for proposing changes.
