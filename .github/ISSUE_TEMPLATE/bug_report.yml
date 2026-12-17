@@ -1,0 +1,39 @@
+name: Bug report
+description: Report unexpected behaviour or a disagreement between solvers.
+body:
+  - type: textarea
+    attributes:
+      label: Problem
+      description: Give a clear problem statement.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: np-lab version
+      description: Run pip show np-hard-lab.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Python version and environment
+      description: Include your operating system.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps or input to reproduce it
+      description: Paste a minimal snippet, DIMACS file or benchmark instance and the command you ran.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Include the relevant output.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+      description: Describe the expected result.
+    validations:
+      required: true
