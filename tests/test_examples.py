@@ -48,6 +48,24 @@ def test_tutorial_document_code_blocks_run():
         exec(block, ns)
 
 
+def test_api_reference_covers_all_exports_once():
+    import nplab
+
+    text = (ROOT / "docs" / "api.md").read_text(encoding="utf-8")
+    names = re.findall(r"^\| `([A-Za-z_]\w*)` \|", text, re.M)
+    assert sorted(names) == sorted(nplab.__all__)
+
+
+def test_api_reference_code_blocks_run():
+    text = (ROOT / "docs" / "api.md").read_text(encoding="utf-8")
+    sections = re.split(r"^## `[a-z_]+`$", text, flags=re.M)[1:]
+    assert sections
+    for section in sections:
+        blocks = re.findall(r"```python\n(.*?)```", section, re.S)
+        assert len(blocks) == 1
+        exec(blocks[0], {})
+
+
 def test_version_consistent():
     import re
 
