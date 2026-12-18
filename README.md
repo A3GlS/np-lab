@@ -10,7 +10,7 @@ New and small: [IMPACT.md](IMPACT.md) records what the project has measured so f
 
 Install: `pip install np-hard-lab` (the import name is `nplab`; the name `np-lab` is blocked on PyPI because it is too similar to an existing project). `pip install "np-hard-lab[adapters]"` adds the optional PySAT and OR-tools adapters used for the published comparison.
 
-New here? [docs/tutorial.md](docs/tutorial.md) is a twenty-minute walkthrough: one instance, two solvers, the two interchange formats and the benchmark table, with every command and its real output.
+New here? [docs/tutorial.md](docs/tutorial.md) is a twenty-minute walkthrough: one instance, two solvers, the two interchange formats and the benchmark table, with every command and its real output. The [API reference](docs/api.md) lists the public signatures and runnable examples.
 
 ## P vs NP in one minute
 
