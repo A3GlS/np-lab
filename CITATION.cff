@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use np-lab in teaching, research or a benchmark, please cite it as below."
+title: "np-lab: tested solvers, heuristics and benchmarks for classic NP-hard problems"
+abstract: >-
+  A small, tested Python lab for NP-hard problems: several solvers per problem
+  (SAT, TSP, subset sum, knapsack, vertex cover, max clique, independent set,
+  graph coloring, Hamiltonian cycle, set cover), reductions between problems,
+  DIMACS CNF and TSPLIB interoperability, and reproducible benchmarks that say
+  what backs each answer (a checked witness, a solver's own verdict, or nothing).
+type: software
+authors:
+  - family-names: Ka
+    given-names: Simo
+    alias: simomistralii
+repository-code: "https://github.com/simomistralii/np-lab"
+url: "https://pypi.org/project/np-hard-lab/"
+license: MIT
+version: 0.8.0
+date-released: 2026-12-15
+keywords:
+  - NP-hard problems
+  - satisfiability
+  - travelling salesman problem
+  - algorithms
+  - education
+  - reproducible benchmarks
