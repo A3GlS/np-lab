@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Command line: `python -m nplab tsp --file PATH` solves a TSPLIB instance, and
+  `--solver {held-karp,nearest-neighbor,two-opt,brute-force}` picks the algorithm.
+  An explicitly chosen exact solver refuses an instance above its size limit
+  instead of running for hours. Contributed by @A3GlS in #17.
+- Command line: `--json`, before or after the command, prints one result object
+  with `problem`, `status`, `solver`, `answer`, `objective` and `elapsed_s`;
+  heuristic answers carry an explicit `evidence` field. Text output is unchanged
+  and the exit codes are the same in both modes. Contributed by @jwalith4418-Mj
+  in #19.
+- `docs/api.md`: a reference for all 58 public names with runnable examples, plus
+  a test that fails when `nplab.__all__` gains a name the page does not document.
+  Contributed by @limeefun in #18.
+- `CITATION.cff`, `SECURITY.md`, and the first GitHub release (v0.8.0).
+
 ## 0.8.0 (2026-12-15)
 
 - Interoperability. `nplab.read_dimacs_cnf` / `write_dimacs_cnf` (and the text
