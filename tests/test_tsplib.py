@@ -156,9 +156,42 @@ def test_parse_error_names_the_file(tmp_path):
         read_tsplib(path)
 
 
-def test_unsupported_edge_weight_type_is_rejected():
-    text = "NAME: geo\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: GEO\nNODE_COORD_SECTION\n1 0 0\n2 1 1\n"
-    with pytest.raises(ValueError, match="unsupported EDGE_WEIGHT_TYPE GEO"):
+def test_geographic_distances_use_degrees_and_minutes(tmp_path):
+    text = (
+        "NAME: geo\nDIMENSION: 3\nEDGE_WEIGHT_TYPE: GEO\n"
+        "NODE_COORD_SECTION\n1 0 0\n2 -0.30 0\n3 0 0.30\nEOF\n"
+    )
+    instance = read_tsplib(io.StringIO(text))
+    # 0.30 represents thirty minutes, or 0.5 degrees. The equatorial
+    # and meridional edges both have length floor(6378.388 * pi / 360 + 1).
+    matrix = [[0, 56, 56], [56, 0, 79], [56, 79, 0]]
+    assert instance.edge_weight_type == "GEO"
+    assert instance.distance_matrix() == matrix
+    assert tsp_held_karp(matrix)[0] == 191
+
+    target = tmp_path / "geo.tsp"
+    write_tsplib(instance, target)
+    reread = read_tsplib(target)
+    assert reread == instance
+    assert reread.distance_matrix() == matrix
+
+
+def test_geographic_distances_reject_nonfinite_coordinates():
+    text = (
+        "NAME: geo\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: GEO\n"
+        "NODE_COORD_SECTION\n1 0 nan\n2 1 1\nEOF\n"
+    )
+    with pytest.raises(ValueError, match="GEO coordinates must be finite"):
+        read_tsplib(io.StringIO(text)).distance_matrix()
+
+
+@pytest.mark.parametrize("weight_type", ["ATT", "EUC_3D"])
+def test_unsupported_edge_weight_type_is_rejected(weight_type):
+    text = (
+        f"NAME: unsupported\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: {weight_type}\n"
+        "NODE_COORD_SECTION\n1 0 0\n2 1 1\n"
+    )
+    with pytest.raises(ValueError, match=f"unsupported EDGE_WEIGHT_TYPE {weight_type}"):
         read_tsplib(io.StringIO(text))
 
 

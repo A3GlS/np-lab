@@ -3,12 +3,12 @@
 TSPLIB is the instance library and file format TSP solvers exchange. This
 module covers the part np-lab's TSP solvers can use:
 
-- ``EDGE_WEIGHT_TYPE: EUC_2D`` (and ``CEIL_2D``) with a ``NODE_COORD_SECTION``
-  of ``<id> <x> <y>`` rows;
+- ``EDGE_WEIGHT_TYPE: EUC_2D``, ``CEIL_2D`` or ``GEO`` with a
+  ``NODE_COORD_SECTION`` of ``<id> <x> <y>`` rows;
 - ``EDGE_WEIGHT_TYPE: EXPLICIT`` with ``EDGE_WEIGHT_FORMAT`` ``FULL_MATRIX``,
   ``LOWER_DIAG_ROW`` or ``UPPER_ROW``.
 
-Anything else (``GEO``, ``ATT``, ``EUC_3D``, sparse explicit formats) raises a
+Anything else (``ATT``, ``EUC_3D``, sparse explicit formats) raises a
 ``ValueError`` that names the supported set instead of guessing. Every read
 produces a distance matrix through :meth:`TSPLIBInstance.distance_matrix`, so
 the result feeds ``nplab``'s solvers directly::
@@ -33,10 +33,10 @@ __all__ = [
     "write_tsplib",
 ]
 
-COORD_TYPES = ("EUC_2D", "CEIL_2D")
+COORD_TYPES = ("EUC_2D", "CEIL_2D", "GEO")
 EXPLICIT_FORMATS = ("FULL_MATRIX", "LOWER_DIAG_ROW", "UPPER_ROW")
 _SUPPORTED = (
-    "EDGE_WEIGHT_TYPE EUC_2D or CEIL_2D with NODE_COORD_SECTION, or "
+    "EDGE_WEIGHT_TYPE EUC_2D, CEIL_2D or GEO with NODE_COORD_SECTION, or "
     "EXPLICIT with EDGE_WEIGHT_FORMAT FULL_MATRIX, LOWER_DIAG_ROW or UPPER_ROW"
 )
 
@@ -44,6 +44,24 @@ _SUPPORTED = (
 def _nint(value: float) -> int:
     """TSPLIB's nint: round half up, not Python's round-half-to-even."""
     return math.floor(value + 0.5)
+
+
+def _geo_radians(value: float) -> float:
+    """Convert TSPLIB's signed degrees and minutes to radians."""
+    if not math.isfinite(value):
+        raise ValueError("GEO coordinates must be finite")
+    degrees = int(value)
+    minutes = value - degrees
+    return 3.141592 * (degrees + 5.0 * minutes / 3.0) / 180.0
+
+
+def _geo_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> int:
+    q1 = math.cos(lon1 - lon2)
+    q2 = math.cos(lat1 - lat2)
+    q3 = math.cos(lat1 + lat2)
+    cosine = 0.5 * ((1.0 + q1) * q2 - (1.0 - q1) * q3)
+    # Floating-point roundoff can move a cosine just outside the acos domain.
+    return int(6378.388 * math.acos(max(-1.0, min(1.0, cosine))) + 1.0)
 
 
 @dataclass(frozen=True)
@@ -124,19 +142,27 @@ class TSPLIBInstance:
 
         An EXPLICIT instance returns its matrix; a coordinate instance computes
         distances the way TSPLIB does: ``nint(sqrt(dx^2 + dy^2))`` for EUC_2D,
-        ``ceil(sqrt(dx^2 + dy^2))`` for CEIL_2D.
+        ``ceil(sqrt(dx^2 + dy^2))`` for CEIL_2D, or spherical distances in
+        integer kilometres for GEO.
         """
         if self.matrix is not None:
             return [list(row) for row in self.matrix]
         assert self.coords is not None  # one of the two is always set
         n = self.dimension
+        geographic = self.edge_weight_type == "GEO"
+        coords = self.coords
+        if geographic:
+            coords = [(_geo_radians(lat), _geo_radians(lon)) for lat, lon in coords]
         round_fn = _nint if self.edge_weight_type == "EUC_2D" else math.ceil
         out: list[list[float]] = [[0] * n for _ in range(n)]
         for i in range(n):
-            xi, yi = self.coords[i]
+            xi, yi = coords[i]
             for j in range(i + 1, n):
-                xj, yj = self.coords[j]
-                d = round_fn(math.sqrt((xi - xj) ** 2 + (yi - yj) ** 2))
+                xj, yj = coords[j]
+                if geographic:
+                    d = _geo_distance(xi, yi, xj, yj)
+                else:
+                    d = round_fn(math.sqrt((xi - xj) ** 2 + (yi - yj) ** 2))
                 out[i][j] = out[j][i] = d
         return out
 

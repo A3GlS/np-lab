@@ -55,10 +55,10 @@ Supported subset, stated plainly because TSPLIB is much larger than this:
 | Field | Supported |
 | --- | --- |
 | `TYPE` | `TSP`, `ATSP` |
-| `EDGE_WEIGHT_TYPE` | `EUC_2D`, `CEIL_2D`, `EXPLICIT` |
+| `EDGE_WEIGHT_TYPE` | `EUC_2D`, `CEIL_2D`, `GEO`, `EXPLICIT` |
 | `EDGE_WEIGHT_FORMAT` | `FULL_MATRIX`, `LOWER_DIAG_ROW`, `UPPER_ROW` |
 
-Anything else (`GEO`, `ATT`, `EUC_3D`, sparse explicit formats) raises a
+Anything else (`ATT`, `EUC_3D`, sparse explicit formats) raises a
 `ValueError` that names the supported set. Guessing a distance function would
 silently change the instance, which is worse than refusing it.
 
@@ -125,6 +125,11 @@ Distances from coordinates use TSPLIB's own rounding: `nint(sqrt(dx^2 + dy^2))`
 for `EUC_2D`, which rounds half up, and `ceil` for `CEIL_2D`. Python's `round`
 rounds half to even and would disagree with other TSPLIB readers on exactly the
 half-way cases.
+
+For `GEO`, coordinate rows contain latitude and longitude in degrees and
+minutes. For example, `12.30` means 12 degrees and 30 minutes. Distances
+use the [TSPLIB geographic distance formula](https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/tsp/TSPFAQ.html)
+in integer kilometres. Writing a `GEO` instance preserves the coordinate format.
 
 ## Comparing against the solvers people already use
 
