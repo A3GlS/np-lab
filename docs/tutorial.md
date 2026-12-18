@@ -240,6 +240,27 @@ nearest neighbour: 22 [0, 1, 3, 2, 4, 0]
 
 Note what the last line does and does not tell you. The 2-opt answer happens to be optimal, and 2-opt has no way of knowing that; on a larger instance it would return a good tour with no proof attached. That distinction is the reason the benchmark table below has an "Answer evidence" column.
 
+You can also write those five cities to a file and run the CLI:
+
+```bash
+python -c "from nplab import TSPLIBInstance, write_tsplib; write_tsplib(TSPLIBInstance.from_coords([(0, 0), (0, 3), (4, 0), (4, 3), (2, 6)]), 'five.tsp')"
+python -m nplab tsp --file five.tsp --solver two-opt
+```
+
+Output (city numbers are zero-based indices in the loaded distance matrix):
+
+```text
+solver: two-opt
+tour: [0, 2, 3, 4, 1, 0]
+cost: 18
+answer evidence: none (heuristic; no optimality claim)
+```
+
+Omitting `--solver` on a file selects Held–Karp up to 15 cities, and 2-opt for larger files.
+An explicitly selected exact solver checks its size limit (15 for Held–Karp, 10 for brute force);
+use `--solver two-opt` or `--solver nearest-neighbor` above those limits.
+The `--n` and `--seed` flags are only for random instances, not `--file`. Delete `five.tsp` afterwards.
+
 Supported TSPLIB is `TYPE: TSP` and `TYPE: ATSP`, `EDGE_WEIGHT_TYPE: EUC_2D`, `CEIL_2D` and `EXPLICIT`, with `FULL_MATRIX`, `LOWER_DIAG_ROW` and `UPPER_ROW`. `GEO`, `ATT`, `EUC_3D` and the sparse explicit formats raise `ValueError` naming what is supported, rather than guessing a distance function and silently changing the instance.
 
 ## The benchmark harness on a small set
