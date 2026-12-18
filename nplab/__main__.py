@@ -1,7 +1,9 @@
 """Command line: python -m nplab {sat,tsp,subset-sum,knapsack,vertex-cover,
 independent-set,clique,coloring,hamiltonian,set-cover,reductions} ..."""
 import argparse
+import json
 import sys
+import time
 from collections.abc import Callable
 
 from . import (
@@ -86,6 +88,20 @@ def _parse_subsets(specs):
     return subsets
 
 
+def _emit(a, solver, answer, objective=None, *, status=None, heuristic=False):
+    data = {
+        "problem": a.cmd,
+        "status": status or ("found" if answer is not None else "not found"),
+        "solver": solver,
+        "answer": answer,
+        "objective": objective,
+        "elapsed_s": time.perf_counter() - a.started,
+    }
+    if heuristic:
+        data["evidence"] = "heuristic; no optimality claim"
+    print(json.dumps(data, allow_nan=False))
+
+
 def _knapsack(a):
     items = _parse_items(a.items)
     if a.capacity <= 100_000:
@@ -97,6 +113,10 @@ def _knapsack(a):
     value, chosen = solver(items, a.capacity)
     assert is_valid_knapsack(items, a.capacity, chosen)
     weight = sum(items[i][0] for i in chosen)
+    if a.json:
+        _emit(a, solver.__name__, chosen, value, status="found" if chosen else "not found",
+              heuristic=solver is knapsack_greedy)
+        return 0 if chosen else 1
     print(f"best value: {value}  ({name})")
     print(f"weight: {weight} of capacity {a.capacity}")
     if not chosen:
@@ -124,6 +144,10 @@ def _graph_problem(a):
         label = "maximum clique"
         ok = a.k is None or len(solution) >= a.k
         demand = f"clique of size >= {a.k}"
+    if a.json:
+        found = solution is not None and ok
+        _emit(a, label, solution if found else None, len(solution) if solution is not None else None)
+        return 0 if found else 1
     if solution is None:
         print(f"no {label}")
         return 1
@@ -138,6 +162,9 @@ def _coloring(a):
     n, edges = a.n, _parse_edges(a.edges)
     k = chromatic_number(n, edges) if a.k is None else a.k
     colors = graph_coloring(n, edges, k)
+    if a.json:
+        _emit(a, "graph_coloring", colors, k if colors is not None else None)
+        return 0 if colors is not None else 1
     if colors is None:
         print(f"no {k}-coloring")
         return 1
@@ -148,6 +175,9 @@ def _coloring(a):
 def _hamiltonian(a):
     n, edges = a.n, _parse_edges(a.edges)
     cycle = hamiltonian_cycle(n, edges)
+    if a.json:
+        _emit(a, "hamiltonian_cycle", cycle)
+        return 0 if cycle is not None else 1
     if cycle is None:
         print("no Hamiltonian cycle")
         return 1
@@ -159,6 +189,10 @@ def _set_cover(a):
     subsets = _parse_subsets(a.subset)
     solver = set_cover_brute_force if len(subsets) <= 20 else set_cover_greedy
     chosen = solver(a.universe, subsets)
+    if a.json:
+        _emit(a, solver.__name__, chosen, len(chosen) if chosen is not None else None,
+              heuristic=solver is set_cover_greedy)
+        return 0 if chosen is not None else 1
     if chosen is None:
         print("no cover")
         return 1
@@ -170,6 +204,9 @@ def _reduction(a):
     with open(a.file) as f:
         clauses = parse_dimacs(f.read())
     n, edges, k = sat3_to_independent_set(clauses)
+    if a.json:
+        _emit(a, "sat3_to_independent_set", {"n": n, "edges": edges, "k": k})
+        return 0
     print(f"3-SAT to independent set: {n} vertices, k = {k}")
     print("edges: " + (", ".join(f"{u}-{v}" for u, v in edges) or "none"))
     return 0
@@ -187,7 +224,7 @@ def _tsp(a: argparse.Namespace) -> int:
     if instance is None:
         seed = a.seed if a.seed is not None else 0
         d = random_euclidean(n, seed)
-        if solver is None:
+        if solver is None and not a.json:
             nn, two = tsp_nearest_neighbor(d)[0], tsp_two_opt(d)[0]
             print(f"nearest neighbor: {nn}\n2-opt:            {two}")
             if n <= TSP_EXACT_LIMITS["held-karp"]:
@@ -199,6 +236,9 @@ def _tsp(a: argparse.Namespace) -> int:
     if solver is None:
         solver = "held-karp" if n <= TSP_EXACT_LIMITS["held-karp"] else "two-opt"
     cost, tour = TSP_SOLVERS[solver](d)
+    if a.json:
+        _emit(a, solver, tour, cost, heuristic=solver not in TSP_EXACT_LIMITS)
+        return 0
     evidence = "solver verdict" if solver in TSP_EXACT_LIMITS else "none (heuristic; no optimality claim)"
     print(f"solver: {solver}\ntour: {tour}\ncost: {cost}\nanswer evidence: {evidence}")
     return 0
@@ -207,6 +247,7 @@ def _tsp(a: argparse.Namespace) -> int:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="nplab", description="np-lab solvers (not a P vs NP proof).")
     ap.add_argument("--version", action="version", version=__version__)
+    ap.add_argument("--json", action="store_true", help="emit one machine-readable result")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sat", help="solve a DIMACS CNF file")
     s.add_argument("file")
@@ -249,7 +290,11 @@ def main(argv=None):
     reds = red.add_subparsers(dest="reduction", required=True)
     r3 = reds.add_parser("sat3-is", help="3-SAT to independent set")
     r3.add_argument("file")
+    # Accept the flag on either side of the command without resetting a global flag.
+    for command in (*sub.choices.values(), r3):
+        command.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    a.started = time.perf_counter()
     if a.cmd == "tsp" and a.file is not None and (a.n is not None or a.seed is not None):
         t.error("--file cannot be combined with --n or --seed")
 
@@ -258,10 +303,19 @@ def main(argv=None):
             with open(a.file) as f:
                 clauses = parse_dimacs(f.read())
             res = walksat(clauses) if a.local_search else dpll(clauses)
+            if res is not None:
+                assert check_sat(clauses, res)
+            if a.json:
+                status = "SAT" if res is not None else ("UNKNOWN" if a.local_search else "UNSAT")
+                answer = None
+                if res is not None:
+                    answer = [v if val else -v for v, val in sorted(res.items())]
+                _emit(a, "walksat" if a.local_search else "dpll", answer,
+                      status=status, heuristic=a.local_search)
+                return {"SAT": 0, "UNSAT": 1, "UNKNOWN": 2}[status]
             if res is None:
                 print("UNSAT" if not a.local_search else "UNKNOWN (local search found nothing)")
                 return 1 if not a.local_search else 2
-            assert check_sat(clauses, res)
             print("SAT")
             print(" ".join(str(v if val else -v) for v, val in sorted(res.items())) + " 0")
         elif a.cmd == "tsp":
@@ -269,6 +323,9 @@ def main(argv=None):
         elif a.cmd == "subset-sum":
             solver = subset_sum_meet_in_middle if len(a.nums) <= 40 else subset_sum_dp
             res = solver(a.nums, a.target)
+            if a.json:
+                _emit(a, solver.__name__, res)
+                return 0 if res is not None else 1
             print("no subset" if res is None else f"subset: {res}")
             return 0 if res is not None else 1
         elif a.cmd == "knapsack":

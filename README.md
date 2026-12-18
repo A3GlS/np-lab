@@ -208,6 +208,23 @@ Requires Python 3.10+ (the tested CI matrix: 3.10 to 3.13).
 
 SAT uses DIMACS-style clauses: `3` is x3, `-3` is NOT x3.
 
+### JSON output
+
+Pass `--json` before or after any command to get one result object. For example,
+`python -m nplab subset-sum 2 3 --target 5 --json` reports the selected subset.
+To extract a tour cost and the solver that produced it:
+
+```sh
+python -m nplab tsp --n 8 --json | jq '{solver, objective}'
+```
+
+Each result includes `problem`, `status`, `solver`, `answer`, `objective` and
+`elapsed_s`. Missing answers or objectives are `null`. SAT uses signed literals
+and distinguishes `UNKNOWN` from `UNSAT`. Heuristic results include an
+`evidence` field disclaiming optimality. For a random TSP instance without
+`--solver`, JSON mode returns one tour (Held-Karp up to 15 cities, otherwise
+2-opt). Text mode still prints the comparison. Exit codes are unchanged.
+
 ## Tests and benchmarks
 
 ```bash
