@@ -19,7 +19,7 @@ python -m build
 python -m twine check dist/*
 ```
 
-GitHub Actions runs these checks on pushes and pull requests, using Python 3.10, 3.11, 3.12, and 3.13. The CI workflow is in `.github/workflows/ci.yml`.
+GitHub Actions runs these checks on pushes and pull requests using Python 3.10 through 3.14. The CI workflow is in `.github/workflows/ci.yml`.
 
 ## Propose a change
 

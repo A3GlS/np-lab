@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,8 +31,7 @@ jobs:
           python -m build
           python -m twine check dist/*
   adapters:
-    # The optional PySAT and OR-tools adapters, on one Python version: OR-tools
-    # publishes no 3.13 wheel yet, and the adapters are optional everywhere.
+    # Exercise the optional PySAT and OR-Tools adapters on one Python version.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
