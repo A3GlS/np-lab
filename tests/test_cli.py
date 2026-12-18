@@ -208,3 +208,29 @@ def test_cli_reports_bad_arguments(argv, capsys):
     assert main(argv) == 2
     err = capsys.readouterr().err
     assert err.startswith("error: ") and len(err.splitlines()) == 1
+
+
+@pytest.mark.parametrize("args", [
+    "sat FILE", "reductions sat3-is FILE", "tsp --n 4",
+    "subset-sum 2 3 --target 5", "knapsack --capacity 4 2:3",
+    "vertex-cover --n 3", "independent-set --n 3", "clique --n 3",
+    "coloring --n 3", "hamiltonian --n 3 --edges 0-1,1-2,2-0",
+    "set-cover --universe 2 --subset 0,1",
+])
+def test_cli_json(args, tmp_path, capsys):
+    src = tmp_path / "test.cnf"
+    src.write_text("p cnf 3 1\n1 2 3 0\n")
+    argv = [str(src) if x == "FILE" else x for x in args.split()]
+    assert main([*argv, "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["problem"] == argv[0]
+    assert data["status"] in ("found", "SAT")
+    assert {"answer", "objective", "solver", "elapsed_s"} <= data.keys()
+    assert data["elapsed_s"] >= 0
+
+
+def test_json_heuristic_and_no_solution(capsys):
+    assert main(["--json", "tsp", "--n", "6", "--solver", "two-opt"]) == 0
+    assert "no optimality claim" in json.loads(capsys.readouterr().out)["evidence"]
+    assert main(["subset-sum", "2", "--target", "3", "--json"]) == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "not found"
