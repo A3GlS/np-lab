@@ -2,6 +2,7 @@
 independent-set,clique,coloring,hamiltonian,set-cover,reductions} ..."""
 import argparse
 import sys
+from collections.abc import Callable
 
 from . import (
     __version__,
@@ -18,19 +19,29 @@ from . import (
     max_independent_set,
     parse_dimacs,
     random_euclidean,
+    read_tsplib,
     sat3_to_independent_set,
     set_cover_brute_force,
     set_cover_greedy,
     subset_sum_dp,
     subset_sum_meet_in_middle,
+    tsp_brute_force,
     tsp_held_karp,
     tsp_nearest_neighbor,
     tsp_two_opt,
     vertex_cover_brute_force,
     walksat,
 )
+from .tsp import Matrix, Tour
 
 GRAPH_HELP = 'edges as "0-1,1-2,2-0"; omit for the empty graph'
+TSP_SOLVERS: dict[str, Callable[[Matrix], tuple[float, Tour]]] = {
+    "held-karp": tsp_held_karp,
+    "nearest-neighbor": tsp_nearest_neighbor,
+    "two-opt": tsp_two_opt,
+    "brute-force": tsp_brute_force,
+}
+TSP_EXACT_LIMITS = {"held-karp": 15, "brute-force": 10}
 
 
 def _parse_edges(text):
@@ -164,6 +175,35 @@ def _reduction(a):
     return 0
 
 
+def _tsp(a: argparse.Namespace) -> int:
+    instance = read_tsplib(a.file) if a.file is not None else None
+    n = instance.dimension if instance is not None else (a.n if a.n is not None else 10)
+    solver: str | None = a.solver
+    limit = TSP_EXACT_LIMITS.get(solver) if solver is not None else None
+    if limit is not None and n > limit:
+        raise ValueError(f"{solver} is limited to {limit} cities; use --solver two-opt or nearest-neighbor")
+
+    d: Matrix
+    if instance is None:
+        seed = a.seed if a.seed is not None else 0
+        d = random_euclidean(n, seed)
+        if solver is None:
+            nn, two = tsp_nearest_neighbor(d)[0], tsp_two_opt(d)[0]
+            print(f"nearest neighbor: {nn}\n2-opt:            {two}")
+            if n <= TSP_EXACT_LIMITS["held-karp"]:
+                print(f"optimal (Held-Karp): {tsp_held_karp(d)[0]}")
+            return 0
+    else:
+        d = instance.distance_matrix()
+
+    if solver is None:
+        solver = "held-karp" if n <= TSP_EXACT_LIMITS["held-karp"] else "two-opt"
+    cost, tour = TSP_SOLVERS[solver](d)
+    evidence = "solver verdict" if solver in TSP_EXACT_LIMITS else "none (heuristic; no optimality claim)"
+    print(f"solver: {solver}\ntour: {tour}\ncost: {cost}\nanswer evidence: {evidence}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="nplab", description="np-lab solvers (not a P vs NP proof).")
     ap.add_argument("--version", action="version", version=__version__)
@@ -171,9 +211,12 @@ def main(argv=None):
     s = sub.add_parser("sat", help="solve a DIMACS CNF file")
     s.add_argument("file")
     s.add_argument("--local-search", action="store_true", help="use WalkSAT (incomplete: UNKNOWN does not prove UNSAT)")
-    t = sub.add_parser("tsp", help="random Euclidean TSP")
-    t.add_argument("--n", type=int, default=10)
-    t.add_argument("--seed", type=int, default=0)
+    t = sub.add_parser("tsp", help="solve a TSPLIB file or a random Euclidean TSP")
+    t.add_argument("--file", metavar="PATH", help="read a TSPLIB instance instead of generating one")
+    t.add_argument("--n", type=int, help="number of random cities (default: 10; incompatible with --file)")
+    t.add_argument("--seed", type=int, help="random seed (default: 0; incompatible with --file)")
+    t.add_argument("--solver", choices=TSP_SOLVERS,
+                   help="choose one solver (default for files: held-karp up to 15 cities, then two-opt)")
     u = sub.add_parser("subset-sum", help="subset sum")
     u.add_argument("nums", type=int, nargs="+")
     u.add_argument("--target", type=int, required=True)
@@ -207,6 +250,8 @@ def main(argv=None):
     r3 = reds.add_parser("sat3-is", help="3-SAT to independent set")
     r3.add_argument("file")
     a = ap.parse_args(argv)
+    if a.cmd == "tsp" and a.file is not None and (a.n is not None or a.seed is not None):
+        t.error("--file cannot be combined with --n or --seed")
 
     try:
         if a.cmd == "sat":
@@ -220,11 +265,7 @@ def main(argv=None):
             print("SAT")
             print(" ".join(str(v if val else -v) for v, val in sorted(res.items())) + " 0")
         elif a.cmd == "tsp":
-            d = random_euclidean(a.n, a.seed)
-            nn, two = tsp_nearest_neighbor(d)[0], tsp_two_opt(d)[0]
-            print(f"nearest neighbor: {nn}\n2-opt:            {two}")
-            if a.n <= 15:
-                print(f"optimal (Held-Karp): {tsp_held_karp(d)[0]}")
+            return _tsp(a)
         elif a.cmd == "subset-sum":
             solver = subset_sum_meet_in_middle if len(a.nums) <= 40 else subset_sum_dp
             res = solver(a.nums, a.target)

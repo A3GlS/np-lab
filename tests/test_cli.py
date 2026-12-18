@@ -1,8 +1,10 @@
+import json
 import subprocess
 import sys
 
 import pytest
 
+from nplab import TSPLIBInstance, is_valid_tour, tour_cost, write_tsplib
 from nplab.__main__ import main
 
 
@@ -24,6 +26,71 @@ def test_cli_tsp_and_subset_sum(capsys):
     assert main(["subset-sum", "3", "34", "4", "12", "5", "2", "--target", "9"]) == 0
     assert main(["subset-sum", "2", "4", "--target", "5"]) == 1
 
+
+@pytest.mark.parametrize(
+    ("solver", "label", "evidence"),
+    [
+        ([], "held-karp", "solver verdict"),
+        (["--solver", "nearest-neighbor"], "nearest-neighbor", "none (heuristic; no optimality claim)"),
+        (["--solver", "two-opt"], "two-opt", "none (heuristic; no optimality claim)"),
+        (["--solver", "brute-force"], "brute-force", "solver verdict"),
+    ],
+)
+def test_cli_tsp_reads_file_and_selects_solver(tmp_path, capsys, solver, label, evidence):
+    path = tmp_path / "triangle.tsp"
+    instance = TSPLIBInstance.from_coords([(0, 0), (0, 3), (4, 0)])
+    write_tsplib(instance, path)
+
+    assert main(["tsp", "--file", str(path), *solver]) == 0
+    out = dict(line.split(": ", 1) for line in capsys.readouterr().out.splitlines())
+    assert out["solver"] == label
+    tour = json.loads(out["tour"])
+    assert is_valid_tour(instance.distance_matrix(), tour)
+    assert tour_cost(instance.distance_matrix(), tour) == float(out["cost"]) == 12
+    assert out["answer evidence"] == evidence
+
+
+@pytest.mark.parametrize("flag", ["--n", "--seed"])
+def test_cli_tsp_rejects_file_with_random_flags(capsys, flag):
+    with pytest.raises(SystemExit) as exc:
+        main(["tsp", "--file", "does-not-exist.tsp", flag, "10"])
+    assert exc.value.code == 2
+    assert "--file cannot be combined with --n or --seed" in capsys.readouterr().err
+
+
+def test_cli_tsp_large_file_defaults_to_a_heuristic(tmp_path, capsys):
+    path = tmp_path / "line.tsp"
+    write_tsplib(TSPLIBInstance.from_coords([(x, 0) for x in range(16)]), path)
+
+    assert main(["tsp", "--file", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "solver: two-opt" in out
+    assert "cost: 30" in out
+    assert "answer evidence: none (heuristic; no optimality claim)" in out
+
+
+@pytest.mark.parametrize(("solver", "limit"), [("held-karp", 15), ("brute-force", 10)])
+def test_cli_tsp_exact_limits_precede_matrix_construction(tmp_path, capsys, monkeypatch, solver, limit):
+    path = tmp_path / "line.tsp"
+    write_tsplib(TSPLIBInstance.from_coords([(x, 0) for x in range(limit + 1)]), path)
+
+    def unexpected_matrix(*args, **kwargs):
+        pytest.fail("exact solver size must be checked before constructing a distance matrix")
+
+    monkeypatch.setattr(TSPLIBInstance, "distance_matrix", unexpected_matrix)
+    monkeypatch.setattr("nplab.__main__.random_euclidean", unexpected_matrix)
+
+    for source in (["--file", str(path)], ["--n", str(limit + 1)]):
+        assert main(["tsp", *source, "--solver", solver]) == 2
+        assert f"{solver} is limited to {limit} cities" in capsys.readouterr().err
+
+
+def test_cli_tsp_help_documents_file_and_solver(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["tsp", "--help"])
+    assert exc.value.code == 0
+    out = capsys.readouterr().out
+    assert "--file PATH" in out and "--solver" in out
 
 def test_module_entry_point():
     r = subprocess.run([sys.executable, "-m", "nplab", "subset-sum", "1", "2", "3", "--target", "5"],
