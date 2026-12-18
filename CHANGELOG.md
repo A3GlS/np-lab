@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-18)
 
 - Command line: `python -m nplab tsp --file PATH` solves a TSPLIB instance, and
   `--solver {held-karp,nearest-neighbor,two-opt,brute-force}` picks the algorithm.
